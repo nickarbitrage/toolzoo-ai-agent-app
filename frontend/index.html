@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ToolZoo AI</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ─── Login Screen ─── -->
+<div id="login-screen" class="login-screen">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="login-logo-icon">&#9670;</div>
+      <h1>ToolZoo AI</h1>
+      <p>Войдите или создайте аккаунт</p>
+    </div>
+    <div class="login-tabs">
+      <button class="tab active" data-tab="login">Вход</button>
+      <button class="tab" data-tab="register">Регистрация</button>
+    </div>
+    <div id="login-form" class="login-form">
+      <input type="text" id="login-username" placeholder="Имя пользователя" autocomplete="username">
+      <input type="password" id="login-password" placeholder="Пароль" autocomplete="current-password">
+      <button id="login-btn" class="login-submit">Войти</button>
+      <div id="login-error" class="login-error"></div>
+    </div>
+    <div id="register-form" class="login-form" style="display:none">
+      <input type="text" id="reg-username" placeholder="Имя пользователя" autocomplete="off">
+      <input type="password" id="reg-password" placeholder="Пароль" autocomplete="new-password">
+      <input type="password" id="reg-password2" placeholder="Повторите пароль" autocomplete="new-password">
+      <button id="reg-btn" class="login-submit">Создать аккаунт</button>
+      <div id="reg-error" class="login-error"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ─── Registration Success Screen ─── -->
+<div id="register-success-screen" class="login-screen" style="display:none">
+  <div class="login-card success-card">
+    <div class="login-logo">
+      <div class="success-icon">&#10003;</div>
+      <h1 style="font-size:20px;">Регистрация успешно завершена</h1>
+      <p>Теперь вы можете войти в систему</p>
+    </div>
+    <button id="goto-login-btn" class="login-submit">Войти</button>
+  </div>
+</div>
+
+<!-- ─── Main App (chat + sidebar) ─── -->
+<div id="main-app" class="main-app" style="display:none">
+
+  <aside id="sidebar" class="sidebar">
+    <div class="sidebar-header">
+      <h2>ToolZoo AI</h2>
+      <button id="sidebar-close-btn" class="sidebar-close">&#10005;</button>
+    </div>
+    <button id="new-chat-btn" class="new-chat-btn">+ Новый чат</button>
+    <div id="chat-list" class="chat-list"></div>
+    <div class="sidebar-footer">
+      <button id="profile-nav-btn" class="sidebar-nav-btn">Профиль</button>
+      <button id="settings-nav-btn" class="sidebar-nav-btn">Настройки</button>
+      <button id="logout-btn" class="sidebar-nav-btn logout-nav-btn">Выйти</button>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <header class="header">
+      <button id="sidebar-toggle" class="sidebar-toggle">&#9776;</button>
+      <div class="header-center">
+        <h1 id="current-chat-title">Новый чат</h1>
+      </div>
+      <div class="header-right">
+        <button id="profile-btn" class="header-icon-btn header-profile-btn" title="Профиль">&#9787;</button>
+      </div>
+    </header>
+
+    <div class="chat" id="chat"></div>
+
+    <div class="input-wrap">
+      <div class="input-row">
+        <input type="text" id="input" placeholder="Введите сообщение...">
+        <button id="send">Отправить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── Chat Context Menu Overlay ─── -->
+  <div id="chat-context-overlay" class="context-overlay" style="display:none" onclick="dismissContextMenu()">
+    <div class="context-menu" id="chat-context-menu" onclick="event.stopPropagation()">
+      <div class="context-menu-title">Действия с чатом</div>
+      <button id="context-delete-btn" class="context-menu-item danger">Удалить чат</button>
+      <button id="context-cancel-btn" class="context-menu-item">Отмена</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── Profile Screen ─── -->
+<div id="profile-screen" class="profile-screen" style="display:none">
+  <div class="profile-card">
+    <div class="profile-header">
+      <button id="profile-back-btn" class="back-btn">&#8592; Назад</button>
+      <h2>Профиль</h2>
+    </div>
+    <div class="profile-avatar" id="avatar-upload-area">
+      <div class="avatar-placeholder" id="avatar-placeholder">&#9787;</div>
+      <img id="avatar-img" class="avatar-img" style="display:none" alt="Avatar">
+      <input type="file" id="avatar-input" accept="image/*" style="display:none">
+      <div class="avatar-overlay">Сменить фото</div>
+    </div>
+    <div class="profile-field">
+      <label>Имя пользователя</label>
+      <span id="profile-username" class="profile-value">—</span>
+    </div>
+    <div class="profile-field">
+      <label>Отображаемое имя</label>
+      <input type="text" id="profile-display-name" placeholder="Введите имя" class="profile-input">
+    </div>
+    <button id="profile-save-btn" class="profile-save-btn">Сохранить</button>
+    <div id="profile-status" class="profile-status"></div>
+  </div>
+</div>
+
+<!-- ─── Settings Screen ─── -->
+<div id="settings-screen" class="settings-screen" style="display:none">
+  <div class="settings-card">
+    <div class="settings-header">
+      <button id="settings-back-btn" class="back-btn">&#8592; Назад</button>
+      <h2>Настройки</h2>
+    </div>
+    <div class="settings-section">
+      <label class="settings-label">Язык ответов</label>
+      <div class="settings-options" id="lang-options">
+        <button class="option-btn active" data-value="ru">Русский</button>
+        <button class="option-btn" data-value="en">English</button>
+      </div>
+    </div>
+    <div class="settings-section">
+      <label class="settings-label">Стиль ответов</label>
+      <div class="settings-options" id="style-options">
+        <button class="option-btn" data-value="short">Кратко</button>
+        <button class="option-btn active" data-value="normal">Обычно</button>
+        <button class="option-btn" data-value="detailed">Подробно</button>
+      </div>
+    </div>
+    <div class="settings-section">
+      <label class="settings-label">Запоминать диалог</label>
+      <div class="toggle-wrap">
+        <label class="toggle">
+          <input type="checkbox" id="memory-toggle" checked>
+          <span class="toggle-slider"></span>
+        </label>
+        <span class="toggle-text" id="memory-text">Включено</span>
+      </div>
+    </div>
+    <div id="settings-status" class="settings-status"></div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
