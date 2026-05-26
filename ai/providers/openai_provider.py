@@ -7,11 +7,13 @@ class OpenAIProvider(BaseProvider):
     def __init__(self):
         self.api_key = os.getenv("OPENAI_API_KEY", "")
         self.base_url = os.getenv("OPENAI_BASE_URL", "")
-        self.model = os.getenv("DEFAULT_MODEL", "gpt-4.1-mini")
+        self.model = os.getenv("DEFAULT_MODEL", "")
         self._client = None
-        # Auto-detect base URL for freemodel.dev keys
+        # Auto-detect for freemodel.dev keys
         if not self.base_url and self.api_key.startswith("fe_oa_"):
-            self.base_url = "https://api.freemodel.dev"
+            self.base_url = "https://api.freemodel.dev/v1"
+        if not self.model:
+            self.model = "gpt-5.4-mini" if "freemodel" in self.base_url else "gpt-4.1-mini"
 
     def _get_client(self):
         if self._client is None:
