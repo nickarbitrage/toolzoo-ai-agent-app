@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+*.pyo
+.env
+users.json
+sessions.json
+uploads/*
+!uploads/.gitkeep

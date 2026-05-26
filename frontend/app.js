@@ -110,27 +110,81 @@ function setInputError(input) { if (input) input.classList.add("input-error"); }
 function toggleSidebar() { sidebar.classList.toggle("open"); }
 function closeSidebar() { sidebar.classList.remove("open"); }
 
-// ─── Message formatting ───
+// ─── Toast notifications ───
+function showToast(msg, type) {
+  var el = document.getElementById("toast");
+  if (!el) return;
+  el.textContent = msg;
+  el.className = "toast " + (type || "error");
+  el.style.display = "block";
+  setTimeout(function () { el.style.display = "none"; }, 4000);
+}
+
+// ─── Inline markdown rendering ───
+function renderInlineMarkdown(text) {
+  // code first (avoid processing inside)
+  text = text.replace(/`([^`]+)`/g, "<code>$1</code>");
+  // bold
+  text = text.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  // italic
+  text = text.replace(/\*([^*]+)\*/g, "<em>$1</em>");
+  return text;
+}
+
+// ─── Message formatting with markdown support ───
 function formatMessageText(text) {
   var html = "";
   var lines = text.split("\n");
   var inList = false;
+  var inCodeBlock = false;
+  var codeBuffer = "";
   for (var i = 0; i < lines.length; i++) {
-    var line = lines[i].trim();
+    var raw = lines[i];
+    var line = raw.trim();
+    // Code block
+    if (line.startsWith("```")) {
+      if (inCodeBlock) {
+        html += "<pre><code>" + escapeHtml(codeBuffer) + "</code></pre>";
+        codeBuffer = "";
+        inCodeBlock = false;
+      } else {
+        if (inList) { html += "</ul>"; inList = false; }
+        inCodeBlock = true;
+      }
+      continue;
+    }
+    if (inCodeBlock) {
+      codeBuffer += (codeBuffer ? "\n" : "") + raw;
+      continue;
+    }
+    // Empty line
     if (!line) {
       if (inList) { html += "</ul>"; inList = false; }
+      continue;
+    }
+    // Header
+    if (line.match(/^#{1,3}\s/)) {
+      if (inList) { html += "</ul>"; inList = false; }
+      var level = line.match(/^#+/)[0].length;
+      var hContent = renderInlineMarkdown(escapeHtml(line.replace(/^#+\s/, "")));
+      html += "<h" + level + ">" + hContent + "</h" + level + ">";
       continue;
     }
     // Bullet point
     if (line.match(/^[-*•]\s/)) {
       if (!inList) { html += "<ul>"; inList = true; }
-      html += "<li>" + escapeHtml(line.replace(/^[-*•]\s/, "")) + "</li>";
+      html += "<li>" + renderInlineMarkdown(escapeHtml(line.replace(/^[-*•]\s/, ""))) + "</li>";
+    } else if (line.match(/^\d+\.\s/)) {
+      // Numbered list
+      if (inList) { html += "</ul>"; inList = false; }
+      html += "<p>" + renderInlineMarkdown(escapeHtml(line)) + "</p>";
     } else {
       if (inList) { html += "</ul>"; inList = false; }
-      html += "<p>" + escapeHtml(line) + "</p>";
+      html += "<p>" + renderInlineMarkdown(escapeHtml(line)) + "</p>";
     }
   }
   if (inList) html += "</ul>";
+  if (inCodeBlock) html += "<pre><code>" + escapeHtml(codeBuffer) + "</code></pre>";
   return html || escapeHtml(text);
 }
 
@@ -586,7 +640,7 @@ async function sendMessage() {
         message: text,
       }),
     });
-    if (res.status === 401) { clearAuth(); showScreen("login"); throw new Error("Сессия истекла"); }
+    if (res.status === 401) { clearAuth(); showScreen("login"); showToast("Сессия истекла, войдите снова"); throw new Error("Сессия истекла"); }
     if (!res.ok) throw new Error("HTTP " + res.status);
     log("RESPONSE_RECEIVED");
     thinkingOff();
@@ -620,19 +674,8 @@ async function sendMessage() {
     if (activeItem) headerTitle.textContent = (activeItem.querySelector(".chat-list-item-title") || activeItem).textContent;
   } catch (err) {
     log("ERROR", err.message);
+    showToast("Ошибка: " + err.message);
     thinkingOff();
-    var d = document.createElement("div");
-    d.className = "msg ai";
-    var badge = document.createElement("div");
-    badge.className = "msg-ai-label";
-    badge.textContent = "AI Assistant";
-    d.appendChild(badge);
-    var content = document.createElement("div");
-    content.className = "msg-content";
-    content.textContent = "Ошибка: " + err.message;
-    d.appendChild(content);
-    chat.appendChild(d);
-    scrollBottom();
   }
   sendBtn.disabled = false;
   input.disabled = false;

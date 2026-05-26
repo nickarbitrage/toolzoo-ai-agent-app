@@ -29,3 +29,25 @@ ROUTER_SYSTEM_PROMPT = """Ты — AI-роутер. Выбери подходя�
 
 Формат:
 {"tool": "tool_name", "input": "text for the tool"}"""
+
+
+def build_system_prompt(settings_context: str = "") -> str:
+    """Build the full system prompt with optional settings override."""
+    parts = [AGENT_SYSTEM_PROMPT]
+    if settings_context:
+        parts.append(settings_context)
+    return "\n\n".join(parts)
+
+
+def build_messages(
+    system_prompt: str,
+    memory_context: str = "",
+    user_input: str = "",
+) -> list:
+    """Build a messages array for provider APIs (OpenAI format)."""
+    messages = [{"role": "system", "content": system_prompt}]
+    if memory_context:
+        messages.append({"role": "system", "content": memory_context})
+    if user_input:
+        messages.append({"role": "user", "content": user_input})
+    return messages
